@@ -100,9 +100,10 @@ class SubsonicConnection:
         self.logger.debug('In function search_playlist()')
 
         playlist_dict = self.conn.getPlaylists()
+        playlists = playlist_dict.get('playlists', {}).get('playlist') or []
 
         # Search the list of dictionaries for a playlist with a name that matches the search term
-        playlist_id_list = [item.get('id') for item in playlist_dict['playlists']['playlist'] if item.get('name').lower() == term.lower()]
+        playlist_id_list = [item.get('id') for item in playlists if item.get('name', '').lower() == term.lower()]
 
         if len(playlist_id_list) == 1:
             # We have matched the playlist return it
@@ -116,84 +117,72 @@ class SubsonicConnection:
 
             return None
 
-        elif len(playlist_id_list) == 0:
+        else:
             self.logger.error(f'No playlist matching the name {term} was found!')
 
             return None
 
-    def search_artist(self, term: str) -> Union[dict, None]:
+    def search_artist(self, term: str) -> Union[list, None]:
         """Search the media server for the given artist
 
         :param str term: The name of the artist
-        :return: A dictionary of artists or None if no results are found
-        :rtype: dict | None
+        :return: A list of artists or None if no results are found
+        :rtype: list | None
         """
 
         self.logger.debug('In function search_artist()')
 
         result_dict = self.conn.search3(term)
+        artists = result_dict.get('searchResult3', {}).get('artist') or []
+        result_count = len(artists)
 
-        if len(result_dict['searchResult3']) > 0:
-            # Results found
-            result_count = len(result_dict['searchResult3']['artist'])
+        self.logger.debug(f'Searching artists for term: {term} found {result_count} entries.')
 
-            self.logger.debug(f'Searching artists for term: {term} found {result_count} entries.')
+        if result_count > 0:
+            return artists
 
-            if result_count > 0:
-                # Results were found
-                return result_dict['searchResult3']['artist']
-
-        # No results were found
         return None
 
-    def search_album(self, term: str) -> Union[dict, None]:
+    def search_album(self, term: str) -> Union[list, None]:
         """Search the media server for the given album
 
         :param str term: The name of the album
-        :return: A dictionary of albums or None if no results are found
-        :rtype: dict | None
+        :return: A list of albums or None if no results are found
+        :rtype: list | None
         """
 
         self.logger.debug('In function search_album()')
 
         result_dict = self.conn.search3(term)
+        albums = result_dict.get('searchResult3', {}).get('album') or []
+        result_count = len(albums)
 
-        if len(result_dict['searchResult3']) > 0:
-            # Results found
-            result_count = len(result_dict['searchResult3']['album'])
+        self.logger.debug(f'Searching albums for term: {term} found {result_count} entries.')
 
-            self.logger.debug(f'Searching albums for term: {term} found {result_count} entries.')
+        if result_count > 0:
+            return albums
 
-            if result_count > 0:
-                # Results were found
-                return result_dict['searchResult3']['album']
-
-        # No results were found
         return None
 
-    def search_song(self, term: str) -> Union[dict, None]:
+    def search_song(self, term: str) -> Union[list, None]:
         """Search the media server for the given song
 
         :param str term: The name of the song
-        :return: A dictionary of songs or None if no results are found
-        :rtype: dict | None
+        :return: A list of songs or None if no results are found
+        :rtype: list | None
         """
 
         self.logger.debug('In function search_song()')
 
         result_dict = self.conn.search3(term)
+        songs = result_dict.get('searchResult3', {}).get('song') or []
+        result_count = len(songs)
 
-        if len(result_dict['searchResult3']) > 0:
-            # Results found
-            result_count = len(result_dict['searchResult3']['song'])
+        self.logger.debug(f'Searching songs for term: {term}, found {result_count} entries.')
 
-            self.logger.debug(f'Searching songs for term: {term}, found {result_count} entries.')
+        if result_count > 0:
+            return songs
 
-            if result_count > 0:
-                # Results were found
-                return result_dict['searchResult3']['song']
-
-        # No results were found
         return None
 
     def albums_by_artist(self, id: str) -> 'list[dict]':
@@ -207,7 +196,7 @@ class SubsonicConnection:
         self.logger.debug('In function albums_by_artist()')
 
         result_dict = self.conn.getArtist(id)
-        album_list = result_dict['artist'].get('album')
+        album_list = result_dict.get('artist', {}).get('album') or []
 
         # Shuffle the album list to keep generic requests fresh
         random.shuffle(album_list)
@@ -229,6 +218,7 @@ class SubsonicConnection:
         self.logger.debug('In function build_song_list_from_albums()')
 
         song_id_list = []
+        albums = albums or []
 
         if length != -1:
             song_count = 0
@@ -239,7 +229,7 @@ class SubsonicConnection:
                 if song_count < int(length):
                     # We need more songs
                     album_id_list.append(album.get('id'))
-                    song_count = song_count + album.get('songCount')
+                    song_count = song_count + (album.get('songCount') or 0)
                 else:
                     # We have enough songs, stop iterating
                     break
@@ -250,8 +240,9 @@ class SubsonicConnection:
         # Get a song listing for each album
         for album_id in album_id_list:
             album_details = self.conn.getAlbum(album_id)
+            songs = album_details.get('album', {}).get('song') or []
 
-            for song_detail in album_details['album']['song']:
+            for song_detail in songs:
                 # Capture the song ID
                 song_id_list.append(song_detail.get('id'))
 
@@ -267,12 +258,10 @@ class SubsonicConnection:
 
         self.logger.debug('In function build_song_list_from_playlist()')
 
-        song_id_list = []
         playlist_details = self.conn.getPlaylist(id)
+        entries = playlist_details.get('playlist', {}).get('entry') or []
 
-        song_id_list = [song_detail.get('id') for song_detail in playlist_details.get('playlist').get('entry')]
-
-        return song_id_list
+        return [song_detail.get('id') for song_detail in entries]
 
     def build_song_list_from_favourites(self) -> Union[list, None]:
         """Build a shuffled list favourite songs
@@ -283,15 +272,12 @@ class SubsonicConnection:
 
         self.logger.debug('In function build_song_list_from_favourites()')
 
-        favourite_songs = self.conn.getStarred2().get('starred2').get('song')
+        favourite_songs = self.conn.getStarred2().get('starred2', {}).get('song') or []
 
-        if len(favourite_songs) > 0:
-            song_id_list = [song.get('id') for song in favourite_songs]
+        if favourite_songs:
+            return [song.get('id') for song in favourite_songs]
 
-            return song_id_list
-
-        else:
-            return None
+        return None
 
     def build_song_list_from_genre(self, genre: str, count: int) -> Union[list, None]:
         """Build a shuffled list songs of songs from the given genre.
@@ -307,15 +293,12 @@ class SubsonicConnection:
         # Note the use of title() to capitalise the first letter of each word in the genre
         # without this the genres do not match the strings returned by the API.
         self.logger.debug(f'Searching for {genre.title()} music')
-        songs_from_genre = self.conn.getSongsByGenre(genre.title(), count).get('songsByGenre').get('song')
+        songs_from_genre = self.conn.getSongsByGenre(genre.title(), count).get('songsByGenre', {}).get('song') or []
 
-        if len(songs_from_genre) > 0:
-            song_id_list = [song.get('id') for song in songs_from_genre]
+        if songs_from_genre:
+            return [song.get('id') for song in songs_from_genre]
 
-            return song_id_list
-
-        else:
-            return None
+        return None
 
     def build_random_song_list(self, count: int) -> Union[list, None]:
         """Build a shuffled list of random songs
@@ -326,15 +309,12 @@ class SubsonicConnection:
         """
 
         self.logger.debug('In function build_random_song_list()')
-        random_songs = self.conn.getRandomSongs(count).get('randomSongs').get('song')
+        random_songs = self.conn.getRandomSongs(count).get('randomSongs', {}).get('song') or []
 
-        if len(random_songs) > 0:
-            song_id_list = [song.get('id') for song in random_songs]
+        if random_songs:
+            return [song.get('id') for song in random_songs]
 
-            return song_id_list
-
-        else:
-            return None
+        return None
 
     def get_song_details(self, id: str) -> dict:
         """Get details about a given song ID
