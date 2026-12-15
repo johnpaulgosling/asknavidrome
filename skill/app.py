@@ -43,7 +43,7 @@ logger.addHandler(handler)
 # Get service configuration
 #
 
-logger.info('AskNavidrome 1.2.3!')
+logger.info('AskNavidrome 1.2.4!')
 logger.debug('Getting configuration from the environment...')
 
 try:

@@ -2,7 +2,7 @@
 
 [![Docker Container](https://github.com/johnpaulgosling/asknavidrome/actions/workflows/build_image.yml/badge.svg)](https://github.com/johnpaulgosling/asknavidrome/actions/workflows/build_image.yml)
 
-This fork of [rosskouk's AskNavidrome v0.10](https://github.com/rosskouk/asknavidrome) adds two new features and one bug fix:
+This fork of [rosskouk's AskNavidrome v0.10](https://github.com/rosskouk/asknavidrome) (current release: **v1.2.4**) adds:
 
 - **Shuffle a playlist by name** — Search your Navidrome playlists by name and play them in a randomised order. Example phrases:
   - "Shuffle the *playlist* playlist"
