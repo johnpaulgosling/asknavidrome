@@ -2,6 +2,7 @@ from collections import deque
 from copy import deepcopy
 import logging
 import random
+from typing import Optional
 
 from .track import Track
 
@@ -164,16 +165,20 @@ class MediaQueue:
         # Replace the original queue with the new shuffled one
         self.queue = new_queue
 
-    def get_next_track(self) -> Track:
+    def get_next_track(self) -> Optional[Track]:
         """Get the next track
 
         Get the next track from self.queue and add it to the history deque
 
-        :return: The next track object
-        :rtype: Track
+        :return: The next track object, or None if the queue is empty
+        :rtype: Track | None
         """
 
         self.logger.debug('In get_next_track()')
+
+        if not self.queue:
+            self.logger.debug('Queue is empty, no next track available')
+            return None
 
         if self.current_track.id == '' or self.current_track.id is None:
             # This is the first track
@@ -188,17 +193,21 @@ class MediaQueue:
 
         return self.current_track
 
-    def get_previous_track(self) -> Track:
+    def get_previous_track(self) -> Optional[Track]:
         """Get the previous track
 
         Get the last track added to the history deque and
         add it to the front of the play queue
 
-        :return: The previous track object
-        :rtype: Track
+        :return: The previous track object, or None if history is empty
+        :rtype: Track | None
         """
 
         self.logger.debug('In get_previous_track()')
+
+        if not self.history:
+            self.logger.debug('History is empty, no previous track available')
+            return None
 
         # Return the current track to the queue
         self.queue.appendleft(self.current_track)
@@ -211,15 +220,15 @@ class MediaQueue:
 
         return self.current_track
 
-    def enqueue_next_track(self) -> Track:
+    def enqueue_next_track(self) -> Optional[Track]:
         """Get the next buffered track
 
         Get the next track from the buffer without updating the current track
         attribute.  This allows Amazon to send the PlaybackNearlyFinished
         request early to queue the next track while maintaining the playlist
 
-        :return: The next track to be played
-        :rtype: Track
+        :return: The next track to be played, or None if the buffer is empty
+        :rtype: Track | None
         """
 
         self.logger.debug('In enqueue_next_track()')
